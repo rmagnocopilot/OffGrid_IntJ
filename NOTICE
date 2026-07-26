@@ -1,0 +1,6 @@
+OffGrid IntJ is an independent IntelliJ IDEA plugin.
+
+It uses llama.cpp as the local inference runtime and can download Qwen GGUF
+model assets published in the separate rmagnocopilot/offgrid repository.
+
+llama.cpp and model weights remain subject to their respective licenses.

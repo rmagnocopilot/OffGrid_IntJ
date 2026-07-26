@@ -1,0 +1,66 @@
+name: Publicar runtime llama.cpp
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+
+      - name: Baixar runtimes oficiais mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          TAG=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.tag_name')
+          echo "llama.cpp: $TAG"
+
+          CPU_URL=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[] | select(.name | test("bin-win-cpu-x64\\.zip$")) | .browser_download_url' | head -n1)
+          VULKAN_URL=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[] | select(.name | test("bin-win-vulkan-x64\\.zip$")) | .browser_download_url' | head -n1)
+
+          test -n "$CPU_URL"
+          test -n "$VULKAN_URL"
+          curl --fail --location "$CPU_URL" --output runtime-assets/llama-runtime-windows-x64-cpu.zip
+          curl --fail --location "$VULKAN_URL" --output runtime-assets/llama-runtime-windows-x64-vulkan.zip
+
+          CPU_SHA=$(sha256sum runtime-assets/llama-runtime-windows-x64-cpu.zip | awk '{print $1}')
+          VULKAN_SHA=$(sha256sum runtime-assets/llama-runtime-windows-x64-vulkan.zip | awk '{print $1}')
+
+          python - "$TAG" "$CPU_SHA" "$VULKAN_SHA" <<'PY'
+          import json, sys
+          tag, cpu, vulkan = sys.argv[1:]
+          manifest = {
+              "schemaVersion": 1,
+              "runtimes": [
+                  {
+                      "id": "windows-x64-cpu",
+                      "fileName": "llama-runtime-windows-x64-cpu.zip",
+                      "sha256": cpu,
+                      "sourceTag": tag
+                  },
+                  {
+                      "id": "windows-x64-vulkan",
+                      "fileName": "llama-runtime-windows-x64-vulkan.zip",
+                      "sha256": vulkan,
+                      "sourceTag": tag
+                  }
+              ]
+          }
+          with open("runtime-assets/runtime-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+          PY
+
+      - name: Criar ou atualizar Release runtime-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view runtime-v1 >/dev/null 2>&1 || \
+            gh release create runtime-v1 --title "Runtime local do OffGrid IntJ" --notes "Binários oficiais do llama.cpp republicados para instalação sem Hugging Face."
+          gh release upload runtime-v1 runtime-assets/* --clobber

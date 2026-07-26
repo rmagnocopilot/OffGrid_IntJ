@@ -1,0 +1,42 @@
+<idea-plugin>
+    <id>com.rmagnocopilot.offgridintj</id>
+    <name>OffGrid IntJ</name>
+    <vendor url="https://github.com/rmagnocopilot">rmagnocopilot</vendor>
+
+    <description><![CDATA[
+    Assistente local para IntelliJ IDEA com modelos GGUF, chat e modo agente.
+    O plugin baixa modelos pelo GitHub, executa a inferência localmente e pode
+    pesquisar e alterar arquivos do projeto com pastas protegidas somente leitura.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="OffGrid IntJ"
+                    anchor="right"
+                    icon="/icons/offgridIntj.svg"
+                    factoryClass="com.rmagnocopilot.offgridintj.ui.OffGridToolWindowFactory"/>
+        <applicationConfigurable id="com.rmagnocopilot.offgridintj.settings"
+                                 displayName="OffGrid IntJ"
+                                 instance="com.rmagnocopilot.offgridintj.settings.OffGridConfigurable"/>
+        <notificationGroup id="OffGrid IntJ" displayType="BALLOON" isLogByDefault="true"/>
+    </extensions>
+
+    <actions>
+        <action id="OffGridIntJ.Open"
+                class="com.rmagnocopilot.offgridintj.ui.OpenOffGridAction"
+                text="Abrir OffGrid IntJ"
+                description="Abre o assistente local">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="OffGridIntJ.ManageModels"
+                class="com.rmagnocopilot.offgridintj.model.ManageModelsAction"
+                text="OffGrid IntJ: Gerenciar Modelos"
+                description="Baixa ou seleciona um modelo GGUF"/>
+        <action id="OffGridIntJ.UndoAgent"
+                class="com.rmagnocopilot.offgridintj.agent.UndoAgentAction"
+                text="OffGrid IntJ: Desfazer Últimas Alterações"
+                description="Restaura o backup anterior ao último trabalho do agente"/>
+    </actions>
+</idea-plugin>
