@@ -28,9 +28,13 @@ public final class ManageModelsAction extends AnAction {
             String[] options = new String[catalog.models.size() + 1];
             for (int i = 0; i < catalog.models.size(); i++) options[i] = catalog.models.get(i).toString();
             options[options.length - 1] = "Selecionar um GGUF já existente...";
-            int selected = Messages.showChooseDialog(project,
-                    "Escolha o modelo. O 7B é recomendado para Angular e Java.",
-                    "OffGrid IntJ — Modelos", options, options[Math.min(1, options.length - 1)], null);
+            int selected = Messages.showDialog( project,
+                "Escolha o modelo. O 7B é recomendado para Angular e Java.",
+                "OffGrid IntJ — Modelos",
+                options,
+                Math.min(1, options.length - 1),
+                Messages.getQuestionIcon()
+            );
             if (selected < 0) return;
             if (selected == catalog.models.size()) {
                 selectLocal(project);
