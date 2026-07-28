@@ -28,14 +28,14 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(17))
     }
 }
 
 tasks {
     withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release.set(21)
+        options.release.set(17)
     }
 
     test {
@@ -55,7 +55,10 @@ intellijPlatform {
         """.trimIndent()
 
         ideaVersion {
-            sinceBuild = "243"
+            // 241 = IntelliJ IDEA 2024.1, cujo runtime é Java 17.
+            // Sem untilBuild: o plugin também pode ser instalado em versões posteriores,
+            // desde que o Plugin Verifier não encontre incompatibilidades de API.
+            sinceBuild = "241"
         }
 
         vendor {
