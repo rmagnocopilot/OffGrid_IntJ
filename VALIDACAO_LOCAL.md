@@ -1,14 +1,40 @@
-# Validação realizada antes da entrega
+# Validação local — OffGrid IntJ 1.1.0
 
-Foram executadas as seguintes verificações:
+## Estrutura e configuração
 
-- validação dos dois manifests de modelos;
-- validação de `plugin.xml`, ícones e workflows YAML;
-- confirmação de que o catálogo contém apenas Qwen 3B e Qwen 7B;
-- confirmação das URLs dos Releases de modelos e runtime;
-- busca por erros sintáticos nos arquivos Java;
-- teste local da normalização de caminhos e bloqueio de ZIP path traversal;
-- teste das proteções de escrita de `.git`, `.idea`, `node_modules`, `target`, `build`, `out` e `.gradle`;
-- verificação de que buscas normais não percorrem pastas protegidas ou geradas.
+```powershell
+python scripts/preflight.py
+```
 
-A compilação completa depende do download do SDK do IntelliJ e das dependências Gradle. O ambiente de empacotamento desta entrega não tinha resolução externa de DNS, por isso a compilação completa será executada pelo workflow **Verificar plugin** assim que o projeto for enviado ao GitHub. O workflow só publica o plugin quando os testes e o `buildPlugin` terminam corretamente.
+Confirma:
+
+- plugin 1.1.0;
+- IntelliJ build mínimo 241;
+- Java 17;
+- manifests dos modelos;
+- plugin.xml e ícones;
+- proteção de pastas;
+- fontes de RAM/VRAM, sessões, contexto e revisão.
+
+## Testes e build
+
+```powershell
+gradle clean test buildPlugin
+```
+
+O comando precisa terminar sem falhas e criar um ZIP em `build/distributions`.
+
+## Teste manual no Windows
+
+1. Instale o ZIP em um IntelliJ 2024.1.
+2. Abra o painel OffGrid IntJ.
+3. Selecione o Qwen 3B no dropdown.
+4. Confira o status `carregado`, backend e GPU Layers.
+5. Abra **Diagnóstico** e confira RAM, PID e VRAM.
+6. Teste sessões e contexto fixado.
+7. Execute um agente simples no modo `ask`.
+8. Abra o diff e teste rejeitar sem salvar.
+9. Repita e aceite; depois teste desfazer.
+10. Selecione o 7B e confirme tentativa parcial/fallback CPU.
+
+A consulta real de VRAM e o comportamento da RTX A1000 só podem ser confirmados no computador Windows com o driver instalado.

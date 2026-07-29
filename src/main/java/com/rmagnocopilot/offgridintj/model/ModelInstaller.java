@@ -14,6 +14,21 @@ import java.nio.file.StandardOpenOption;
 public final class ModelInstaller {
     private ModelInstaller() {}
 
+    public static Path modelDirectory() {
+        return Path.of(PathManager.getSystemPath(), "offgrid-intj", "models");
+    }
+
+    public static Path installedPath(ModelCatalog.ModelDescriptor model) {
+        return modelDirectory().resolve(model.fileName);
+    }
+
+    public static boolean isInstalled(ModelCatalog.ModelDescriptor model) {
+        Path path = installedPath(model);
+        if (!Files.isRegularFile(path)) return false;
+        try { return FilesUtil.sha256(path).equalsIgnoreCase(model.sha256); }
+        catch (IOException ignored) { return false; }
+    }
+
     public static Path install(ModelCatalog.ModelDescriptor model, ProgressIndicator indicator)
             throws IOException, InterruptedException {
         OffGridSettingsState.Data settings = OffGridSettingsState.getInstance().data();
@@ -22,9 +37,9 @@ public final class ModelInstaller {
                 : settings.modelReleaseBaseUrl;
         base = base.replaceAll("/+$", "");
 
-        Path modelDir = Path.of(PathManager.getSystemPath(), "offgrid-intj", "models");
+        Path modelDir = modelDirectory();
         Files.createDirectories(modelDir);
-        Path finalFile = modelDir.resolve(model.fileName);
+        Path finalFile = installedPath(model);
         if (Files.exists(finalFile) && FilesUtil.sha256(finalFile).equalsIgnoreCase(model.sha256)) {
             settings.modelPath = finalFile.toAbsolutePath().toString();
             return finalFile;
@@ -59,5 +74,20 @@ public final class ModelInstaller {
         }
         settings.modelPath = finalFile.toAbsolutePath().toString();
         return finalFile;
+    }
+
+    public static void remove(ModelCatalog.ModelDescriptor model) throws IOException {
+        Files.deleteIfExists(installedPath(model));
+        Files.deleteIfExists(modelDirectory().resolve(model.fileName + ".partial"));
+        String current = OffGridSettingsState.getInstance().data().modelPath;
+        if (current != null && !current.isBlank()) {
+            try {
+                if (Path.of(current).toAbsolutePath().normalize().equals(installedPath(model).toAbsolutePath().normalize())) {
+                    OffGridSettingsState.getInstance().data().modelPath = "";
+                }
+            } catch (Exception ignored) {
+                OffGridSettingsState.getInstance().data().modelPath = "";
+            }
+        }
     }
 }

@@ -43,8 +43,8 @@ def main() -> None:
             raise SystemExit(f"Pasta protegida ausente: {protected}")
 
     gradle_properties = (ROOT / "gradle.properties").read_text(encoding="utf-8")
-    if not re.search(r"(?m)^pluginVersion=1\.0\.1$", gradle_properties):
-        raise SystemExit("pluginVersion deve ser 1.0.1 nesta atualização.")
+    if not re.search(r"(?m)^pluginVersion=1\.1\.0$", gradle_properties):
+        raise SystemExit("pluginVersion deve ser 1.1.0 nesta atualização.")
     if not re.search(r"(?m)^platformVersion=2024\.1$", gradle_properties):
         raise SystemExit("platformVersion deve ser 2024.1 para validar contra o build 241.")
 
@@ -65,9 +65,36 @@ def main() -> None:
     ]:
         require_text(workflow, ['java-version: "17"'])
 
+    required_sources = [
+        "runtime/ResourceMonitor.java",
+        "runtime/HardwareProfilePlanner.java",
+        "runtime/LlamaServerManager.java",
+        "session/ChatSessionStore.java",
+        "context/ContextStore.java",
+        "agent/AgentReviewService.java",
+    ]
+    java_root = ROOT / "src" / "main" / "java" / "com" / "rmagnocopilot" / "offgridintj"
+    for relative in required_sources:
+        if not (java_root / relative).is_file():
+            raise SystemExit(f"Fonte obrigatória ausente: {relative}")
+
+    # IntelliJ Platform 241 usa a assinatura:
+    # showChooseDialog(Project, message, title, Icon, String[], initialValue).
+    manage_models = (java_root / "model" / "ManageModelsAction.java").read_text(encoding="utf-8")
+    panel_source = (java_root / "ui" / "OffGridPanel.java").read_text(encoding="utf-8")
+    if '"OffGrid IntJ — Modelos", Messages.getQuestionIcon(),' not in manage_models:
+        raise SystemExit("ManageModelsAction usa ordem incompatível no showChooseDialog para o build 241.")
+    if panel_source.count("Messages.getQuestionIcon(), labels, labels[0]") < 2:
+        raise SystemExit("OffGridPanel usa ordem incompatível no showChooseDialog para o build 241.")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for text in ["WINDOWS", "IntelliJ IDEA 2024.1", "Java 17", "VRAM", "Linux/macOS"]:
+        if text not in readme:
+            raise SystemExit(f"README sem destaque obrigatório: {text}")
+
     print(
-        "Preflight OK: manifests, plugin.xml, ícones, política de escrita, "
-        "IntelliJ build 241 e Java 17 validados."
+        "Preflight OK: OffGrid IntJ 1.1.0, build 241, Java 17, motor isolado, "
+        "RAM/VRAM Windows, sessões, contexto e revisão visual validados."
     )
 
 

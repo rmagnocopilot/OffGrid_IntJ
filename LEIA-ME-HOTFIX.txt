@@ -1,0 +1,15 @@
+OFFGRID INTJ 1.1.0 - HOTFIX BUILD 241
+
+Corrige 3 chamadas de Messages.showChooseDialog incompatíveis com a API do IntelliJ 2024.1/build 241.
+
+Arquivos:
+- src/main/java/com/rmagnocopilot/offgridintj/model/ManageModelsAction.java
+- src/main/java/com/rmagnocopilot/offgridintj/ui/OffGridPanel.java
+- scripts/preflight.py
+
+Aplique copiando o conteúdo para a raiz do repositório e substituindo os arquivos.
+Não execute novamente apply-v1.1-update.ps1.
+
+Depois execute:
+python .\scripts\preflight.py
+.\gradlew.bat clean test buildPlugin

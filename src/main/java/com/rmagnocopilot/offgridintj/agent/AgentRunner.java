@@ -16,11 +16,12 @@ import java.util.function.Consumer;
 public final class AgentRunner {
     private AgentRunner() {}
 
-    public record Result(String response, List<String> changedFiles) {}
+    public record Result(String response, List<String> changedFiles, boolean reviewRequired) {}
 
     public static Result run(Project project, String userRequest, ProgressIndicator indicator, Consumer<String> activity)
             throws Exception {
         String baseUrl = LlamaServerManager.getInstance().ensureRunning(indicator);
+        AgentReviewService.getInstance(project).clear();
         AgentTools tools = new AgentTools(project, activity);
         JsonArray messages = new JsonArray();
         messages.add(message("system", PromptResources.load("agent-system.txt")));
@@ -36,7 +37,9 @@ public final class AgentRunner {
                 String content = turn.content() == null || turn.content().isBlank()
                         ? "Tarefa concluída."
                         : turn.content();
-                return new Result(content, tools.lastApplied());
+                boolean review = !tools.pendingReview().isEmpty();
+                List<String> files = review ? tools.pendingReview() : tools.lastApplied();
+                return new Result(content, files, review);
             }
             for (OpenAiClient.ToolCall call : turn.toolCalls()) {
                 indicator.checkCanceled();

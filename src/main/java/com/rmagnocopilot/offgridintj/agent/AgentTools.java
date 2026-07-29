@@ -10,6 +10,7 @@ import com.intellij.openapi.roots.OrderEnumerator;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VfsUtil;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.rmagnocopilot.offgridintj.settings.OffGridSettingsState;
 import com.rmagnocopilot.offgridintj.util.Json;
 
 import java.io.IOException;
@@ -48,6 +49,7 @@ public final class AgentTools {
     private final Consumer<String> activity;
     private final Map<String, StagedFile> staged = new HashMap<>();
     private List<String> lastApplied = List.of();
+    private List<String> pendingReview = List.of();
 
     public AgentTools(Project project, Consumer<String> activity) throws IOException {
         this.project = project;
@@ -91,7 +93,13 @@ public final class AgentTools {
                 requiredProperty("path", "string", "Caminho relativo"),
                 requiredProperty("content", "string", "Conteúdo completo")
         )));
-        tools.add(tool("apply_changes", "Aplica as alterações preparadas, salva backup e atualiza o projeto.", objectSchema(
+        String approvalMode = OffGridSettingsState.getInstance().data().agentApprovalMode;
+        String applyDescription = "ask".equals(approvalMode)
+                ? "Finaliza a proposta e envia os arquivos para revisão visual; não salva antes da aprovação."
+                : "readOnly".equals(approvalMode)
+                ? "Não disponível no modo somente leitura."
+                : "Aplica as alterações preparadas, salva backup e atualiza o projeto.";
+        tools.add(tool("apply_changes", applyDescription, objectSchema(
                 requiredProperty("summary", "string", "Resumo curto do que foi alterado")
         )));
         return tools;
@@ -117,6 +125,10 @@ public final class AgentTools {
 
     public List<String> lastApplied() {
         return lastApplied;
+    }
+
+    public List<String> pendingReview() {
+        return pendingReview;
     }
 
     private String listFiles(String query, int requestedLimit) throws IOException {
@@ -232,6 +244,9 @@ public final class AgentTools {
     }
 
     private String stageReplace(String relative, String oldText, String newText, boolean replaceAll) throws IOException {
+        if ("readOnly".equals(OffGridSettingsState.getInstance().data().agentApprovalMode)) {
+            throw new IOException("O agente está em modo somente leitura. Altere a aprovação nas configurações para preparar arquivos.");
+        }
         if (oldText.isEmpty()) throw new IOException("oldText não pode ser vazio.");
         Path target = PathPolicy.resolveWritable(root, relative);
         String normalized = PathPolicy.normalizeRelative(relative);
@@ -249,6 +264,9 @@ public final class AgentTools {
     }
 
     private String stageFile(String relative, String content) throws IOException {
+        if ("readOnly".equals(OffGridSettingsState.getInstance().data().agentApprovalMode)) {
+            throw new IOException("O agente está em modo somente leitura. Altere a aprovação nas configurações para preparar arquivos.");
+        }
         if (content.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_BYTES) throw new IOException("Conteúdo maior que 1 MB.");
         Path target = PathPolicy.resolveWritable(root, relative);
         String normalized = PathPolicy.normalizeRelative(relative);
@@ -262,26 +280,27 @@ public final class AgentTools {
 
     private String applyChanges(String summary) throws IOException {
         if (staged.isEmpty()) throw new IOException("Nenhuma alteração foi preparada.");
+        String approvalMode = OffGridSettingsState.getInstance().data().agentApprovalMode;
+        if ("readOnly".equals(approvalMode)) throw new IOException("O agente está em modo somente leitura.");
         List<StagedFile> files = staged.values().stream().sorted(Comparator.comparing(StagedFile::relative)).toList();
-        ApplicationManager.getApplication().invokeAndWait(() -> FileDocumentManager.getInstance().saveAllDocuments());
-        AgentBackupService.getInstance(project).create(root, summary, files);
-        RuntimeException[] failure = {null};
-        WriteCommandAction.runWriteCommandAction(project, "OffGrid IntJ — Aplicar alterações", null, () -> {
-            try {
-                for (StagedFile file : files) {
-                    Files.createDirectories(file.absolute().getParent());
-                    Files.writeString(file.absolute(), file.content(), StandardCharsets.UTF_8);
-                }
-            } catch (IOException e) {
-                failure[0] = new RuntimeException(e);
-            }
-        });
-        if (failure[0] != null) throw (IOException) failure[0].getCause();
-        refresh();
-        lastApplied = files.stream().map(StagedFile::relative).toList();
+        AgentReviewService review = AgentReviewService.getInstance(project);
+        review.stage(summary, files);
+        pendingReview = files.stream().map(StagedFile::relative).toList();
         staged.clear();
-        activity.accept(lastApplied.size() + " arquivo(s) alterado(s)");
-        return result(Map.of("applied", true, "summary", summary, "files", lastApplied, "protectedDirectoriesModified", false));
+        if ("full".equals(approvalMode)) {
+            lastApplied = review.accept();
+            pendingReview = List.of();
+            activity.accept(lastApplied.size() + " arquivo(s) alterado(s) automaticamente");
+            return result(Map.of("applied", true, "summary", summary, "files", lastApplied, "protectedDirectoriesModified", false));
+        }
+        activity.accept(pendingReview.size() + " arquivo(s) aguardando revisão");
+        return result(Map.of(
+                "applied", false,
+                "reviewRequired", true,
+                "summary", summary,
+                "files", pendingReview,
+                "message", "Alterações preparadas. O usuário deve revisar, aceitar ou rejeitar no painel."
+        ));
     }
 
     private void refresh() {

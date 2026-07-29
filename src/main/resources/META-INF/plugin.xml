@@ -4,9 +4,9 @@
     <vendor url="https://github.com/rmagnocopilot">rmagnocopilot</vendor>
 
     <description><![CDATA[
-    Assistente local para IntelliJ IDEA com modelos GGUF, chat e modo agente.
-    O plugin baixa modelos pelo GitHub, executa a inferência localmente e pode
-    pesquisar e alterar arquivos do projeto com pastas protegidas somente leitura.
+    Assistente local para IntelliJ IDEA com modelos GGUF, chat, sessões e modo agente.
+    No Windows, inclui diagnóstico de RAM/VRAM, GPU Layers progressivas e fallback Vulkan para CPU.
+    As alterações do agente podem ser revisadas no comparador nativo antes de serem salvas.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
@@ -33,10 +33,26 @@
         <action id="OffGridIntJ.ManageModels"
                 class="com.rmagnocopilot.offgridintj.model.ManageModelsAction"
                 text="OffGrid IntJ: Gerenciar Modelos"
-                description="Baixa ou seleciona um modelo GGUF"/>
+                description="Instala, carrega, descarrega, remove ou reinstala modelos GGUF"/>
+        <action id="OffGridIntJ.RestartEngine"
+                class="com.rmagnocopilot.offgridintj.runtime.RestartEngineAction"
+                text="OffGrid IntJ: Reiniciar Motor"
+                description="Reinicia o processo llama-server e recarrega o modelo"/>
+        <action id="OffGridIntJ.UnloadModel"
+                class="com.rmagnocopilot.offgridintj.runtime.UnloadModelAction"
+                text="OffGrid IntJ: Liberar Modelo da Memória"
+                description="Encerra o motor local e libera o modelo da RAM/VRAM"/>
+        <action id="OffGridIntJ.Diagnostics"
+                class="com.rmagnocopilot.offgridintj.runtime.ShowDiagnosticsAction"
+                text="OffGrid IntJ: Mostrar Diagnóstico de RAM e VRAM"
+                description="Mostra modelo, backend, processo, RAM, VRAM e log"/>
+        <action id="OffGridIntJ.ClearHardwareProfile"
+                class="com.rmagnocopilot.offgridintj.runtime.ClearHardwareProfileAction"
+                text="OffGrid IntJ: Limpar Perfil Automático de Hardware"
+                description="Remove as configurações de backend e GPU Layers aprendidas"/>
         <action id="OffGridIntJ.UndoAgent"
                 class="com.rmagnocopilot.offgridintj.agent.UndoAgentAction"
                 text="OffGrid IntJ: Desfazer Últimas Alterações"
-                description="Restaura o backup anterior ao último trabalho do agente"/>
+                description="Restaura o backup anterior ao último trabalho aceito do agente"/>
     </actions>
 </idea-plugin>

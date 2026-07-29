@@ -1,0 +1,13 @@
+OFFGRID INTJ 1.1.0
+
+ATENÇÃO: versão principal para WINDOWS x64.
+Compatível com IntelliJ IDEA 2024.1 / build 241 e Java 17.
+
+Copie todo o conteúdo desta atualização para a raiz do repositório OffGrid_IntJ.
+Depois execute:
+
+powershell -ExecutionPolicy Bypass -File .\scripts\apply-v1.1-update.ps1
+python scripts/preflight.py
+gradle clean test buildPlugin
+
+Linux/macOS não devem falhar durante a ativação. Sem runtime manual compatível, apenas o carregamento do modelo ficará indisponível. A VRAM avançada e o perfil adaptativo desta versão são recursos Windows-first.

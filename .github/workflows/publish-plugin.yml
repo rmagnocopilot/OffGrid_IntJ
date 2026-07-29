@@ -45,5 +45,5 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" \
               --title "$TITLE" \
-              --notes "Compatível com IntelliJ IDEA 2024.1 (build 241) ou mais recente e compilado para Java 17."
+              --notes "Compatível com IntelliJ IDEA 2024.1 (build 241) ou mais recente e Java 17. Inclui gerenciamento de modelos, sessões, revisão de diffs e diagnóstico Windows de RAM/VRAM."
           gh release upload "$TAG" "$FILE" "${FILE}.sha256" --clobber

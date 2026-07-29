@@ -49,9 +49,9 @@ intellijPlatform {
         version = providers.gradleProperty("pluginVersion")
 
         description = """
-            Assistente local para IntelliJ IDEA com modelos GGUF, chat e modo agente.
-            Baixa os modelos 3B/7B pelo GitHub, pesquisa o projeto e aplica alterações
-            com proteção de escrita em node_modules, .git, .idea, target e build.
+            Assistente local para IntelliJ IDEA com modelos GGUF, sessões, contexto de arquivos e modo agente.
+            No Windows, oferece diagnóstico de RAM/VRAM, GPU Layers progressivas, fallback Vulkan para CPU
+            e revisão visual das alterações antes de salvar.
         """.trimIndent()
 
         ideaVersion {

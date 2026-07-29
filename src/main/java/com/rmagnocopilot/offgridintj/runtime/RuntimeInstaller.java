@@ -10,27 +10,41 @@ import com.rmagnocopilot.offgridintj.util.Json;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 
 public final class RuntimeInstaller {
     private RuntimeInstaller() {}
 
-    public static List<String> backendCandidates(String configured) throws IOException {
+    public static boolean isWindowsX64() {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-        if (!os.contains("win") || !(arch.contains("amd64") || arch.contains("x86_64"))) {
-            throw new IOException("A versão 1.0 suporta Windows x64. Sistema detectado: " + os + " / " + arch);
-        }
-        if ("cpu".equals(configured) || "vulkan".equals(configured)) return List.of(configured);
+        return os.contains("win") && (arch.contains("amd64") || arch.contains("x86_64"));
+    }
+
+    public static boolean vulkanAvailableOnWindows() {
+        if (!isWindowsX64()) return false;
         String windir = System.getenv("WINDIR");
-        boolean vulkanAvailable = windir != null && Files.exists(Path.of(windir, "System32", "vulkan-1.dll"));
-        return vulkanAvailable ? List.of("vulkan", "cpu") : List.of("cpu");
+        return windir != null && Files.exists(Path.of(windir, "System32", "vulkan-1.dll"));
     }
 
     public static Path ensureInstalled(ProgressIndicator indicator, String backend) throws IOException, InterruptedException {
         if (!"cpu".equals(backend) && !"vulkan".equals(backend)) throw new IOException("Backend inválido: " + backend);
         OffGridSettingsState.Data settings = OffGridSettingsState.getInstance().data();
+
+        if (settings.runtimeExecutablePath != null && !settings.runtimeExecutablePath.isBlank()) {
+            Path manual = Path.of(settings.runtimeExecutablePath).toAbsolutePath().normalize();
+            if (!Files.isRegularFile(manual)) throw new IOException("Runtime manual não encontrado: " + manual);
+            return manual;
+        }
+
+        if (!isWindowsX64()) {
+            throw new IOException(
+                    "O plugin foi ativado normalmente, mas o runtime publicado atualmente é Windows x64. "
+                            + "Neste sistema, configure o caminho de um llama-server compatível em Settings > Tools > OffGrid IntJ. "
+                            + "O diagnóstico genérico de RAM continua disponível; a VRAM avançada e o autoajuste Windows ficam desativados."
+            );
+        }
+
         String runtimeId = "windows-x64-" + backend;
         Path root = Path.of(PathManager.getSystemPath(), "offgrid-intj", "runtime", runtimeId);
         Path executable = findExecutable(root);
@@ -45,6 +59,7 @@ public final class RuntimeInstaller {
                 .orElseThrow(() -> new IOException("Runtime não publicado: " + runtimeId));
 
         Path downloads = Path.of(PathManager.getSystemPath(), "offgrid-intj", "downloads");
+        Files.createDirectories(downloads);
         Path zip = downloads.resolve(descriptor.fileName);
         HttpDownloads.download(base + "/" + descriptor.fileName, zip, indicator, "Baixando runtime " + backend);
         String hash = FilesUtil.sha256(zip);
@@ -63,7 +78,10 @@ public final class RuntimeInstaller {
     private static Path findExecutable(Path root) throws IOException {
         if (!Files.exists(root)) return null;
         try (var walk = Files.walk(root, 5)) {
-            return walk.filter(path -> path.getFileName().toString().equalsIgnoreCase("llama-server.exe"))
+            return walk.filter(path -> {
+                        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return name.equals("llama-server.exe") || name.equals("llama-server");
+                    })
                     .findFirst().orElse(null);
         }
     }
